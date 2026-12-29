@@ -6412,8 +6412,14 @@ function createBookModule(THREE) {
       groups.push({ start, count: 6, materialIndex });
     };
     const notchSegs = 24;
-    const uvOuterFront = (x, y) => [(x - xOpen) / outerW, (y + oh) / outerH];
-    const uvOuterBack = (x, y) => [(xOuterBack - x) / outerW, (y + oh) / outerH];
+    const wrapW = outerW + wall;
+    const uRim = wall / wrapW;
+    const uvOuterFront = (x, y) => [(wall + (x - xOpen)) / wrapW, (y + oh) / outerH];
+    const uvOuterBack = (x, y) => [(xOuterBack - x) / wrapW, (y + oh) / outerH];
+    const uvFrontRim = (y, z) => [(z - id) / wrapW, (y + oh) / outerH];
+    const uvBackRim = (y, z) => [(outerW + (z + od)) / wrapW, (y + oh) / outerH];
+    const uvTopRim = (y, z) => [(y - ih) / wrapW, (od - z) / outerD];
+    const uvBottomRim = (y, z) => [(-ih - y) / wrapW, (z + od) / outerD];
     const addSideWallWithNotch = (z, isOuter, isFront, matIdx) => {
       const xBack = isOuter ? xOuterBack : xInnerBack;
       const yLim = isOuter ? oh : ih;
@@ -6444,9 +6450,9 @@ function createBookModule(THREE) {
     addSideWallWithNotch(od, true, true, 0);
     addSideWallWithNotch(-od, true, false, 1);
     // 2: Outer Top (+Y)
-    pushFlatQuad([xOpen, oh, od], [xOuterBack, oh, od], [xOuterBack, oh, -od], [xOpen, oh, -od], [0, 1, 0], [0, 0], [1, 0], [1, 1], [0, 1], 2);
+    pushFlatQuad([xOpen, oh, od], [xOuterBack, oh, od], [xOuterBack, oh, -od], [xOpen, oh, -od], [0, 1, 0], [uRim, 0], [1, 0], [1, 1], [uRim, 1], 2);
     // 3: Outer Bottom (-Y)
-    pushFlatQuad([xOpen, -oh, -od], [xOuterBack, -oh, -od], [xOuterBack, -oh, od], [xOpen, -oh, od], [0, -1, 0], [0, 0], [1, 0], [1, 1], [0, 1], 3);
+    pushFlatQuad([xOpen, -oh, -od], [xOuterBack, -oh, -od], [xOuterBack, -oh, od], [xOpen, -oh, od], [0, -1, 0], [uRim, 0], [1, 0], [1, 1], [uRim, 1], 3);
     // 4: Outer Closed Side (+X)
     pushFlatQuad([xOuterBack, -oh, od], [xOuterBack, -oh, -od], [xOuterBack, oh, -od], [xOuterBack, oh, od], [1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 4);
     // 5: Inner Cavity (all 5 inward-facing walls)
@@ -6455,16 +6461,46 @@ function createBookModule(THREE) {
     pushFlatQuad([xOpen, ih, -id], [xInnerBack, ih, -id], [xInnerBack, ih, id], [xOpen, ih, id], [0, -1, 0], [0, 0], [1, 0], [1, 1], [0, 1], 5);
     pushFlatQuad([xOpen, -ih, id], [xInnerBack, -ih, id], [xInnerBack, -ih, -id], [xOpen, -ih, -id], [0, 1, 0], [0, 0], [1, 0], [1, 1], [0, 1], 5);
     pushFlatQuad([xInnerBack, -ih, -id], [xInnerBack, -ih, id], [xInnerBack, ih, id], [xInnerBack, ih, -id], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 5);
-    // 6: Opening Rim Frame (x = xOpen)
-    pushFlatQuad([xOpen, ih, -od], [xOpen, ih, od], [xOpen, oh, od], [xOpen, oh, -od], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 6);
-    pushFlatQuad([xOpen, -oh, -od], [xOpen, -oh, od], [xOpen, -ih, od], [xOpen, -ih, -od], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 6);
+    // 6: Opening Rim Frame (x = xOpen) - 45° mitered trapezoids wrapping outer face artwork
+    pushFlatQuad(
+      [xOpen, ih, -id], [xOpen, ih, id], [xOpen, oh, od], [xOpen, oh, -od],
+      [-1, 0, 0],
+      uvTopRim(ih, -id), uvTopRim(ih, id), uvTopRim(oh, od), uvTopRim(oh, -od),
+      2
+    );
+    pushFlatQuad(
+      [xOpen, -oh, -od], [xOpen, -oh, od], [xOpen, -ih, id], [xOpen, -ih, -id],
+      [-1, 0, 0],
+      uvBottomRim(-oh, -od), uvBottomRim(-oh, od), uvBottomRim(-ih, id), uvBottomRim(-ih, -id),
+      3
+    );
     if (R > 0) {
-      // Front rim segments below/above notch
-      pushFlatQuad([xOpen, -ih, id], [xOpen, -ih, od], [xOpen, -R, od], [xOpen, -R, id], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 6);
-      pushFlatQuad([xOpen, R, id], [xOpen, R, od], [xOpen, ih, od], [xOpen, ih, id], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 6);
-      // Back rim segments below/above notch
-      pushFlatQuad([xOpen, -ih, -od], [xOpen, -ih, -id], [xOpen, -R, -id], [xOpen, -R, -od], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 6);
-      pushFlatQuad([xOpen, R, -od], [xOpen, R, -id], [xOpen, ih, -id], [xOpen, ih, -od], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 6);
+      // Front rim segments below/above notch (45° mitered at outer corners)
+      pushFlatQuad(
+        [xOpen, -ih, id], [xOpen, -oh, od], [xOpen, -R, od], [xOpen, -R, id],
+        [-1, 0, 0],
+        uvFrontRim(-ih, id), uvFrontRim(-oh, od), uvFrontRim(-R, od), uvFrontRim(-R, id),
+        0
+      );
+      pushFlatQuad(
+        [xOpen, R, id], [xOpen, R, od], [xOpen, oh, od], [xOpen, ih, id],
+        [-1, 0, 0],
+        uvFrontRim(R, id), uvFrontRim(R, od), uvFrontRim(oh, od), uvFrontRim(ih, id),
+        0
+      );
+      // Back rim segments below/above notch (45° mitered at outer corners)
+      pushFlatQuad(
+        [xOpen, -oh, -od], [xOpen, -ih, -id], [xOpen, -R, -id], [xOpen, -R, -od],
+        [-1, 0, 0],
+        uvBackRim(-oh, -od), uvBackRim(-ih, -id), uvBackRim(-R, -id), uvBackRim(-R, -od),
+        1
+      );
+      pushFlatQuad(
+        [xOpen, R, -od], [xOpen, R, -id], [xOpen, ih, -id], [xOpen, oh, -od],
+        [-1, 0, 0],
+        uvBackRim(R, -od), uvBackRim(R, -id), uvBackRim(ih, -id), uvBackRim(oh, -od),
+        1
+      );
       // Smooth curved cylindrical inner walls for front and back semi-circular thumb-cuts
       for (const [zA, zB] of [[id, od], [-od, -id]]) {
         const start = positions.length / 3;
@@ -6484,8 +6520,18 @@ function createBookModule(THREE) {
         groups.push({ start, count: notchSegs * 6, materialIndex: 6 });
       }
     } else {
-      pushFlatQuad([xOpen, -ih, id], [xOpen, -ih, od], [xOpen, ih, od], [xOpen, ih, id], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 6);
-      pushFlatQuad([xOpen, -ih, -od], [xOpen, -ih, -id], [xOpen, ih, -id], [xOpen, ih, -od], [-1, 0, 0], [0, 0], [1, 0], [1, 1], [0, 1], 6);
+      pushFlatQuad(
+        [xOpen, -ih, id], [xOpen, -oh, od], [xOpen, oh, od], [xOpen, ih, id],
+        [-1, 0, 0],
+        uvFrontRim(-ih, id), uvFrontRim(-oh, od), uvFrontRim(oh, od), uvFrontRim(ih, id),
+        0
+      );
+      pushFlatQuad(
+        [xOpen, -oh, -od], [xOpen, -ih, -id], [xOpen, ih, -id], [xOpen, oh, -od],
+        [-1, 0, 0],
+        uvBackRim(-oh, -od), uvBackRim(-ih, -id), uvBackRim(ih, -id), uvBackRim(oh, -od),
+        1
+      );
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -12780,9 +12826,10 @@ function createMockupApp({
       else { expectedWidth = w; expectedHeight = h; }
     } else if (BOOK_SLIPCASE_FACE_KEYS.includes(side)) {
       const outer = getSlipcaseOuterDimensionsMm();
-      if (side === "bookSlipcaseTop" || side === "bookSlipcaseBottom") { expectedWidth = outer.width; expectedHeight = outer.depth; }
+      const wall = Math.max(1, Math.min(6, Number.isFinite(state.bookSlipcaseThickness) ? state.bookSlipcaseThickness : 2.5));
+      if (side === "bookSlipcaseTop" || side === "bookSlipcaseBottom") { expectedWidth = outer.width + wall; expectedHeight = outer.depth; }
       else if (side === "bookSlipcaseClosedSide") { expectedWidth = outer.depth; expectedHeight = outer.height; }
-      else { expectedWidth = outer.width; expectedHeight = outer.height; }
+      else { expectedWidth = outer.width + wall; expectedHeight = outer.height; }
     } else if (BOOK_SLIPCASE_SPINE_KEYS.includes(side)) {
       const volIndex = Number(side.replace("bookSlipcaseSpine", ""));
       expectedWidth = state[`bookSlipcaseVolThickness${volIndex}`] || readDimension("#book-depth");
