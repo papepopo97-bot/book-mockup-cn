@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+  <meta charset="utf-8">
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>书籍效果图生成器 · 中文版</title>
+  <meta name="description" content="为书籍与海报爱好者打造的效果图生成器，支持封面、书脊、内文上传与 3D 预览导出。">
+  <meta name="theme-color" data-theme-token="--panel-background">
+  <script type="importmap">{"imports":{"./assets/js/vendor/three/GLTFExporter.js?v=1797582000000":"./assets/js/vendor/three/GLTFExporter.js?v=1797582000000","./assets/js/vendor/three/three-exports.js?v=1797582000000":"./assets/js/vendor/three/three-exports.js?v=1797582000000","pdfjs":"./assets/js/vendor/pdfjs/lib/pdf-init.mjs?v=1797582000000","pdfjs/worker":"./assets/js/vendor/pdfjs/lib/pdf.worker.mjs?v=1797582000000"}}</script>
+  <meta property="og:image" content="https://products.minguhongmfg.com/mockup-generator/assets/images/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="모크업 생성기 Mockup Generator">
+  <script>(()=>{if(globalThis.RainbowStorage)return;const y=l=>l!==null&&typeof l=="object"&&!Array.isArray(l);class a extends Error{constructor(n,d){super(`Browser storage: ${n}`,{cause:d}),this.name="StorageError",this.code=n}}function f({scope:l,name:n,version:d=1,validate:h=()=>!0,legacy:c=[],conflict:v="replace",storage:E=()=>globalThis.localStorage}){if(![l,n].every(o=>/^[a-z0-9-]+$/.test(o))||!Number.isSafeInteger(d)||d<1)throw new TypeError("Invalid storage contract");const u=`rainbow:${l}:${n}`,w=`rds:${l}:${n}`;let m=null,L=!1,e,t;const b=()=>typeof E=="function"?E():E,k=o=>{try{if(o===void 0||!h(o))throw new a("invalid-data");return o}catch(r){throw r instanceof a?r:new a("invalid-data",r)}};function C(){try{const o=b(),r=o.getItem(u),i=r===null?o.getItem(w):null;if(r!==null||i!==null){const s=JSON.parse(r??i),T=r===null?"rds-browser-storage":"rainbow-browser-storage";if(!y(s)||s.format!==T||s.scope!==l||s.name!==n)throw new a("invalid-record");if(s.version!==1||s.schemaVersion!==d)throw new a("unsupported-version");const S=k(s.data);return m=null,e=r,t=i,S}for(const s of c){const T=o.getItem(s.key);if(T!==null){const S=k(s.decode?s.decode(T):JSON.parse(T));return m=null,e=r,t=i,S}}return m=null,e=r,t=i,null}catch(o){throw m=o instanceof a?o:new a(o instanceof SyntaxError?"invalid-json":"unavailable",o),m}}function p(o,{replace:r=!1}={}){try{if(!r&&L)throw new a("invalid-data");const i=b(),s=i.getItem(u);if(!r&&v==="reject"&&e!==void 0&&s!==e)throw new a("conflict");if(!r&&v==="reject"&&e===null&&t!==void 0&&i.getItem(w)!==t)throw new a("conflict");!r&&(e===void 0||s!==e||m)&&C(),k(o);const S=JSON.stringify({format:"rainbow-browser-storage",version:1,scope:l,name:n,schemaVersion:d,data:o});return s!==S&&i.setItem(u,S),e=S,m=null,L=!1,o}catch(i){const s=i instanceof a?i:new a(i?.name==="QuotaExceededError"?"quota":"unavailable",i);throw globalThis.document&&typeof globalThis.CustomEvent=="function"&&globalThis.dispatchEvent(new CustomEvent("rainbow-storage-error",{detail:{key:u,scope:l,name:n,code:s.code}})),s}}return Object.freeze({key:u,read:C,write:p,protect:()=>{L=!0},matches:o=>o.key===null||o.key===u||o.key===w||c.some(r=>r.key===o.key)})}const g=l=>f({scope:"shared",name:"language",validate:n=>["ko","en"].includes(n),legacy:[{key:"generator-language",decode:n=>n},{key:"mockup-generator-language-2.0.0",decode:n=>n}],...l});globalThis.RainbowStorage=Object.freeze({create:f,language:g,StorageError:a})})(),(()=>{if(!globalThis.RainbowLocalePreference){let g=function(n,d=[]){const h=c=>typeof c=="string"?c.toLowerCase().split("-")[0]:"";return f.includes(h(n))?h(n):d.map(h).find(c=>f.includes(c))||"ko"},l=function(){let n;try{n=globalThis.document&&globalThis.RainbowStorage.language().read()}catch{}return g(n,globalThis.navigator?.languages||[])};var y=g,a=l;const f=["ko","en"];globalThis.RainbowLocalePreference={supportedLocales:f,chooseLocale:g,initialLocale:l}}globalThis.document&&(document.documentElement.lang=globalThis.RainbowLocalePreference.initialLocale(),document.documentElement.dir="ltr")})(),(()=>{const y=RainbowStorage.create({scope:"shared",name:"appearance",validate:e=>["system","light","dark"].includes(e),legacy:[{key:"generator-color-mode",decode:e=>e}]}),a=document.documentElement,f=["system","light","dark"],g=matchMedia("(prefers-color-scheme: dark)"),l=f.includes(a.dataset.defaultColorMode)?a.dataset.defaultColorMode:"light",n=e=>f.includes(e)?e:l,d=()=>c==="system"?g.matches?"dark":"light":c,h=()=>{a.dataset.colorPreference=c,a.dataset.colorMode=d()};let c=l,v=null;try{c=n(y.read())}catch{}h();function E(){if(document.readyState!=="loading")for(const e of document.querySelectorAll('meta[name="theme-color"][data-theme-token]')){const t=document.createElement("span");t.hidden=!0,t.style.backgroundColor=`var(${e.dataset.themeToken})`,a.append(t);const b=getComputedStyle(t).backgroundColor;t.remove(),e.content!==b&&(e.content=b)}}function u(){const e=a.lang.startsWith("en");for(const t of document.querySelectorAll("[data-color-mode-control]")){if(!t.querySelector("[data-color-mode-select]")){t.setAttribute("data-live-content","");const p=document.createElement("label");p.className="color-mode-control";const o=document.createElement("span"),r=document.createElement("select");r.className="select",r.setAttribute("data-color-mode-select","");for(const i of f){const s=document.createElement("option");s.value=i,r.append(s)}p.append(o,r),t.append(p)}const b=t.querySelector(".color-mode-control"),k=b.querySelector("select"),C=e?["Appearance","System","Light","Dark"]:["화면 모드","시스템","밝게","어둡게"];[b.firstElementChild,...k.options].forEach((p,o)=>{p.textContent!==C[o]&&(p.textContent=C[o])}),k.value!==c&&(k.value=c)}for(const t of document.querySelectorAll("[data-color-mode-select]"))t.value!==c&&(t.value=c)}function w(e,t=!0){if(c=n(e),h(),E(),t)try{y.write(c)}catch{}u(),window.dispatchEvent(new CustomEvent("generator-appearance-change",{detail:c}))}window.GeneratorAppearance=Object.freeze({get:()=>c,getResolved:d,set:e=>w(e)});const m=()=>{c==="system"&&w("system",!1)};g.addEventListener("change",m),window.addEventListener("pageshow",m),document.addEventListener("visibilitychange",()=>{document.hidden||m()}),window.addEventListener("storage",e=>{if(y.matches(e))try{w(y.read(),!1)}catch{}});const L=e=>{e?.matches('input:not([type="file"]),textarea')&&(v={element:e,start:e.selectionStart,end:e.selectionEnd})};document.addEventListener("pointerdown",e=>{e.target.closest("[data-color-mode-select]")||e.target.closest("[data-dropdown-select]")?.previousElementSibling?.matches("[data-color-mode-select]")?L(document.activeElement):v=null},!0),document.addEventListener("blur",e=>{e.target.matches('input:not([type="file"]),textarea')&&(e.relatedTarget?.matches("[data-color-mode-select]")||e.relatedTarget?.closest("[data-dropdown-select]")?.previousElementSibling?.matches("[data-color-mode-select]"))&&(L(e.target),e.stopImmediatePropagation())},!0),document.addEventListener("change",e=>{if(!e.target.matches("[data-color-mode-select]"))return;w(e.target.value);const t=v;v=null,t?.element.isConnected&&queueMicrotask(()=>{if(t.element.focus(),t.start!=null)try{t.element.setSelectionRange(t.start,t.end)}catch{}})}),window.addEventListener("rainbow-theme-change",E),document.addEventListener("DOMContentLoaded",()=>{u(),E(),import("./assets/js/rainbow.js?v=1797582000000").then(({initDropdowns:e})=>e(document)),import("./assets/js/rainbow.js?v=1797582000000").then(({initFieldGroups:e})=>e(document)),new MutationObserver(u).observe(document.body,{childList:!0,subtree:!0}),new MutationObserver(u).observe(a,{attributes:!0,attributeFilter:["lang"]})},{once:!0})})();
+</script>
+  
+  
+  <link rel="stylesheet" href="./assets/css/rainbow.css?v=1797582000000">
+ <link rel="stylesheet" href="./assets/css/style.css?v=1797582000000">
+  
+</head>
+  <body>
+<p class="startup" data-presentation="quote" role="status"><span lang="zh-CN">“极其好用……”</span></p>
+<script data-rainbow-startup-guard>(() => {
+ const started=performance.now();performance.mark('rainbow-startup');
+ let delayTimer,noticeTimer,notice;
+ const stop=()=>{clearTimeout(delayTimer);clearTimeout(noticeTimer);window.removeEventListener('error',failed,true);window.removeEventListener('rainbow-startup-managed',managed);};
+ const managed=()=>{stop();notice?.remove();};
+ function show(){
+  document.querySelector('body > .startup')?.remove();
+  notice=document.createElement('div');notice.className='startup';notice.dataset.presentation='error';notice.setAttribute('role','alert');notice.dataset.startupFailure='';
+  notice.textContent='效果图生成器加载失败，请刷新页面。';
+  const retry=document.createElement('button');retry.type='button';retry.className='button';retry.textContent='刷新';retry.addEventListener('click',()=>location.reload());
+  notice.append(document.createTextNode(' '),retry);document.body.append(notice);
+ }
+ function fail(){clearTimeout(delayTimer);window.removeEventListener('error',failed,true);noticeTimer=setTimeout(show,Math.max(0,1000-(performance.now()-started)));}
+ function failed(event){if(event.target?.tagName==='SCRIPT'){document.documentElement.setAttribute('data-startup-resource-failed','');fail();}}
+ window.addEventListener('error',failed,true);window.addEventListener('rainbow-startup-managed',managed,{once:true});
+ delayTimer=setTimeout(()=>{
+  let overlay=document.querySelector('body > .startup[data-presentation="quote"]');
+  if(overlay){overlay.dataset.startupDelayed='';return;}
+  if(!overlay){overlay=document.createElement('p');overlay.className='startup';overlay.dataset.presentation='quote';overlay.setAttribute('role','status');document.body.append(overlay);}
+  overlay.dataset.startupDelayed='';
+  overlay.textContent='生成器仍在准备中，请稍候。';
+ },5000);
+})();</script>
+    <main class="main" data-startup-root inert aria-busy="true">
+      <section class="preview" data-preview-background="dark" aria-label="3D 效果图预览">
+        <div class="preview-main" id="preview-stage">
+        <div class="preview-scene" id="preview-scene" tabindex="0" aria-label="3D 效果图：拖动或方向键旋转，Shift+拖动调整构图，滚轮缩放，空格键播放/暂停">
+          <canvas class="preview-canvas" id="preview-canvas" aria-hidden="true"></canvas>
+          <div class="safe-area-guide" id="safe-area-guide" aria-hidden="true" hidden></div>
+          <p class="webgl-message" id="webgl-message" hidden>此浏览器不支持 3D 预览。</p>
+        </div>
+        </div>
+        <footer class="preview-footer">
+          <div id="preview-transport"></div>
+        </footer>
+      </section>
+
+      <div id="mockup-panel"></div>
+    </main>
+    <script src="./assets/js/vendor/three/three.global.js?v=1797582000000"></script>
+    <script type="module" src="./assets/js/script.js?v=1797582000021" data-encoder-src="assets/js/vendor/mediabunny/mediabunny.min.js?v=1797582000000"></script>
+</body>
+</html>
