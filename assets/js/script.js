@@ -4113,7 +4113,7 @@ function createBookModule(THREE) {
     const offset = Math.max(-half, Math.min(half, z));
     return Math.sqrt(Math.max(0, radius * radius - offset * offset)) - Math.sqrt(Math.max(0, radius * radius - half * half));
   }
-  function createBookSpineGeometry(height, depth, curveDepth, thickness, segments = 48, cornerRadius = 0, flexible = false) {
+  function createBookSpineGeometry(height, depth, curveDepth, thickness, segments = 48, cornerRadius = 0, flexible = false, wrapEdge = false) {
     const positions = [];
     const uvs = [];
     const groups = [];
@@ -4178,6 +4178,10 @@ function createBookModule(THREE) {
         inner.push({ x: thickness - roundSpineBulge(innerZ, innerHalfDepth, radius), z: innerZ, u: projectedU });
       }
     }
+    const wrapH = wrapEdge ? height + 2 * thickness : height;
+    const vBottom = wrapEdge ? thickness / wrapH : 0;
+    const vTop = wrapEdge ? 1 - thickness / wrapH : 1;
+    const edgeMat = wrapEdge ? 0 : 1;
     for (let index = 0; index < outer.length - 1; index += 1) {
       const outerA = outer[index];
       const outerB = outer[index + 1];
@@ -4196,10 +4200,10 @@ function createBookModule(THREE) {
         outerBottomB,
         outerTopB,
         outerTopA,
-        [outerA.u, 0],
-        [outerB.u, 0],
-        [outerB.u, 1],
-        [outerA.u, 1],
+        [outerA.u, vBottom],
+        [outerB.u, vBottom],
+        [outerB.u, vTop],
+        [outerA.u, vTop],
         0
       );
       addQuad(
@@ -4218,22 +4222,22 @@ function createBookModule(THREE) {
         outerTopB,
         innerTopB,
         innerTopA,
-        [outerA.u, 0],
-        [outerB.u, 0],
+        [outerA.u, wrapEdge ? vTop : 0],
+        [outerB.u, wrapEdge ? vTop : 0],
         [innerB.u, 1],
         [innerA.u, 1],
-        1
+        edgeMat
       );
       addQuad(
         outerBottomA,
         innerBottomA,
         innerBottomB,
         outerBottomB,
-        [outerA.u, 0],
-        [innerA.u, 1],
-        [innerB.u, 1],
-        [outerB.u, 0],
-        1
+        [outerA.u, wrapEdge ? vBottom : 0],
+        [innerA.u, wrapEdge ? 0 : 1],
+        [innerB.u, wrapEdge ? 0 : 1],
+        [outerB.u, wrapEdge ? vBottom : 0],
+        edgeMat
       );
     }
     const outerStart = outer[0];
@@ -4365,7 +4369,7 @@ function createBookModule(THREE) {
     surface.dispose();
     return geometry;
   }
-  function createBookCoverGeometry(width, height, thickness, hingeWidth, hingeDepth, edgeRadius, side, spineJointInset = 0, hingeSegments = 24, edgeSegments = 16, bendSegments = 48, hingeStartOffset = 0, surfaceCoordinates = null) {
+  function createBookCoverGeometry(width, height, thickness, hingeWidth, hingeDepth, edgeRadius, side, spineJointInset = 0, hingeSegments = 24, edgeSegments = 16, bendSegments = 48, hingeStartOffset = 0, surfaceCoordinates = null, wrapEdge = false) {
     const positions = [];
     const uvs = [];
     const groups = [];
@@ -4376,9 +4380,10 @@ function createBookModule(THREE) {
     const halfThickness = thickness / 2;
     const radius = Math.max(0, Math.min(edgeRadius, halfWidth, halfHeight));
     const direction = side >= 0 ? 1 : -1;
-    const addQuad = (a, b, c, d, uvA, uvB, uvC, uvD, materialIndex) => {
+    const edgeSurface = (a, b, c, d) => [a, b, c, d].every((vertex) => vertex[1] === a[1]) ? `edge/${a[1]}` : "end";
+    const addQuad = (a, b, c, d, uvA, uvB, uvC, uvD, materialIndex, surfaceKey = null) => {
       const start = indices.length;
-      const surface = materialIndex !== 1 ? materialIndex : [a, b, c, d].every((vertex) => vertex[1] === a[1]) ? `edge/${a[1]}` : "end";
+      const surface = surfaceKey ?? (materialIndex !== 1 ? materialIndex : edgeSurface(a, b, c, d));
       const corners = [a, b, c, d].map((vertex, index) => {
         const uv = [uvA, uvB, uvC, uvD][index];
         const key = `${surface}/${vertex.join("/")}/${uv.join("/")}`;
@@ -4398,7 +4403,24 @@ function createBookModule(THREE) {
       if (distance <= 0 || distance >= hingeWidth) return 0;
       return Math.sin(distance / hingeWidth * Math.PI) ** 2 * hingeDepth;
     };
-    const getTextureU = (progress) => direction > 0 ? progress : 1 - progress;
+    const wrapW = wrapEdge ? width + thickness : width;
+    const wrapH = wrapEdge ? height + 2 * thickness : height;
+    const getTextureU = (x) => {
+      const progress = (x + halfWidth) / wrapW;
+      return direction > 0 ? progress : 1 - progress;
+    };
+    const getTextureV = (y) => wrapEdge ? (y + halfHeight + thickness) / wrapH : (y + halfHeight) / height;
+    const getEdgeNormal2D = (x) => {
+      if (radius <= 0 || x <= halfWidth - radius) return [0, 1];
+      const nx = Math.max(0, Math.min(1, (x - (halfWidth - radius)) / radius));
+      return [nx, Math.sqrt(Math.max(0, 1 - nx * nx))];
+    };
+    const getEdgeInnerUv = (x, y, ySign) => {
+      const [nx, ny] = getEdgeNormal2D(x);
+      const u = getTextureU(x) + direction * (thickness * nx) / wrapW;
+      const v = getTextureV(y) + ySign * (thickness * ny) / wrapH;
+      return [Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, v))];
+    };
     const getVerticalBounds = (x) => {
       if (radius <= 0 || x <= halfWidth - radius) {
         return { bottom: -halfHeight, top: halfHeight };
@@ -4455,7 +4477,7 @@ function createBookModule(THREE) {
         // Groove depth is independent of the opening curve's flexibility.
         // Never thin the joint a second time on top of this surface depression.
         z: direction * (halfThickness - hingeOffset),
-        u: getTextureU(progress),
+        u: getTextureU(x),
         bottom,
         top
       });
@@ -4468,6 +4490,7 @@ function createBookModule(THREE) {
         top
       });
     });
+    const edgeMat = wrapEdge ? 0 : 1;
     for (let index = 0; index < outer.length - 1; index += 1) {
       const outerA = outer[index];
       const outerB = outer[index + 1];
@@ -4481,10 +4504,18 @@ function createBookModule(THREE) {
       const innerBottomB = [innerB.x, innerB.bottom, innerB.z];
       const innerTopA = [innerA.x, innerA.top, innerA.z];
       const innerTopB = [innerB.x, innerB.top, innerB.z];
-      const outerBottomUvA = [outerA.u, (outerA.bottom + halfHeight) / height];
-      const outerBottomUvB = [outerB.u, (outerB.bottom + halfHeight) / height];
-      const outerTopUvA = [outerA.u, (outerA.top + halfHeight) / height];
-      const outerTopUvB = [outerB.u, (outerB.top + halfHeight) / height];
+      const outerBottomUvA = [outerA.u, getTextureV(outerA.bottom)];
+      const outerBottomUvB = [outerB.u, getTextureV(outerB.bottom)];
+      const outerTopUvA = [outerA.u, getTextureV(outerA.top)];
+      const outerTopUvB = [outerB.u, getTextureV(outerB.top)];
+      const edgeTopOuterUvA = wrapEdge ? outerTopUvA : [outerA.u, 0];
+      const edgeTopOuterUvB = wrapEdge ? outerTopUvB : [outerB.u, 0];
+      const edgeTopInnerUvA = wrapEdge ? getEdgeInnerUv(innerA.x, innerA.top, 1) : [innerA.u, 1];
+      const edgeTopInnerUvB = wrapEdge ? getEdgeInnerUv(innerB.x, innerB.top, 1) : [innerB.u, 1];
+      const edgeBottomOuterUvA = wrapEdge ? outerBottomUvA : [outerA.u, 0];
+      const edgeBottomOuterUvB = wrapEdge ? outerBottomUvB : [outerB.u, 0];
+      const edgeBottomInnerUvA = wrapEdge ? getEdgeInnerUv(innerA.x, innerA.bottom, -1) : [innerA.u, 1];
+      const edgeBottomInnerUvB = wrapEdge ? getEdgeInnerUv(innerB.x, innerB.bottom, -1) : [innerB.u, 1];
       if (direction > 0) {
         addQuad(
           outerBottomA,
@@ -4495,7 +4526,8 @@ function createBookModule(THREE) {
           outerBottomUvB,
           outerTopUvB,
           outerTopUvA,
-          0
+          0,
+          "outer"
         );
         addQuad(
           innerBottomA,
@@ -4506,7 +4538,8 @@ function createBookModule(THREE) {
           [innerA.u, 1],
           [innerB.u, 1],
           [innerB.u, 0],
-          2
+          2,
+          "inner"
         );
       } else {
         addQuad(
@@ -4518,7 +4551,8 @@ function createBookModule(THREE) {
           outerTopUvA,
           outerTopUvB,
           outerBottomUvB,
-          0
+          0,
+          "outer"
         );
         addQuad(
           innerBottomA,
@@ -4529,7 +4563,8 @@ function createBookModule(THREE) {
           [innerB.u, 0],
           [innerB.u, 1],
           [innerA.u, 1],
-          2
+          2,
+          "inner"
         );
       }
       if (direction > 0) {
@@ -4538,22 +4573,24 @@ function createBookModule(THREE) {
           outerTopB,
           innerTopB,
           innerTopA,
-          [outerA.u, 0],
-          [outerB.u, 0],
-          [innerB.u, 1],
-          [innerA.u, 1],
-          1
+          edgeTopOuterUvA,
+          edgeTopOuterUvB,
+          edgeTopInnerUvB,
+          edgeTopInnerUvA,
+          edgeMat,
+          edgeSurface(outerTopA, outerTopB, innerTopB, innerTopA)
         );
         addQuad(
           outerBottomA,
           innerBottomA,
           innerBottomB,
           outerBottomB,
-          [outerA.u, 0],
-          [innerA.u, 1],
-          [innerB.u, 1],
-          [outerB.u, 0],
-          1
+          edgeBottomOuterUvA,
+          edgeBottomInnerUvA,
+          edgeBottomInnerUvB,
+          edgeBottomOuterUvB,
+          edgeMat,
+          edgeSurface(outerBottomA, innerBottomA, innerBottomB, outerBottomB)
         );
       } else {
         addQuad(
@@ -4561,22 +4598,24 @@ function createBookModule(THREE) {
           innerTopA,
           innerTopB,
           outerTopB,
-          [outerA.u, 0],
-          [innerA.u, 1],
-          [innerB.u, 1],
-          [outerB.u, 0],
-          1
+          edgeTopOuterUvA,
+          edgeTopInnerUvA,
+          edgeTopInnerUvB,
+          edgeTopOuterUvB,
+          edgeMat,
+          edgeSurface(outerTopA, innerTopA, innerTopB, outerTopB)
         );
         addQuad(
           outerBottomA,
           outerBottomB,
           innerBottomB,
           innerBottomA,
-          [outerA.u, 0],
-          [outerB.u, 0],
-          [innerB.u, 1],
-          [innerA.u, 1],
-          1
+          edgeBottomOuterUvA,
+          edgeBottomOuterUvB,
+          edgeBottomInnerUvB,
+          edgeBottomInnerUvA,
+          edgeMat,
+          edgeSurface(outerBottomA, outerBottomB, innerBottomB, innerBottomA)
         );
       }
     }
@@ -4594,18 +4633,20 @@ function createBookModule(THREE) {
         [0, 1],
         [1, 1],
         [1, 0],
-        1
+        1,
+        "end"
       );
       addQuad(
         [outerRight.x, outerRight.bottom, outerRight.z],
         [innerRight.x, innerRight.bottom, innerRight.z],
         [innerRight.x, innerRight.top, innerRight.z],
         [outerRight.x, outerRight.top, outerRight.z],
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-        1
+        wrapEdge ? [outerRight.u, getTextureV(outerRight.bottom)] : [0, 0],
+        wrapEdge ? [1, getTextureV(outerRight.bottom)] : [1, 0],
+        wrapEdge ? [1, getTextureV(outerRight.top)] : [1, 1],
+        wrapEdge ? [outerRight.u, getTextureV(outerRight.top)] : [0, 1],
+        edgeMat,
+        "end"
       );
     } else {
       addQuad(
@@ -4617,18 +4658,20 @@ function createBookModule(THREE) {
         [1, 0],
         [1, 1],
         [0, 1],
-        1
+        1,
+        "end"
       );
       addQuad(
         [outerRight.x, outerRight.bottom, outerRight.z],
         [outerRight.x, outerRight.top, outerRight.z],
         [innerRight.x, innerRight.top, innerRight.z],
         [innerRight.x, innerRight.bottom, innerRight.z],
-        [0, 0],
-        [0, 1],
-        [1, 1],
-        [1, 0],
-        1
+        wrapEdge ? [outerRight.u, getTextureV(outerRight.bottom)] : [0, 0],
+        wrapEdge ? [outerRight.u, getTextureV(outerRight.top)] : [0, 1],
+        wrapEdge ? [0, getTextureV(outerRight.top)] : [1, 1],
+        wrapEdge ? [0, getTextureV(outerRight.bottom)] : [1, 0],
+        edgeMat,
+        "end"
       );
     }
     const geometry = new THREE.BufferGeometry();
@@ -5557,7 +5600,7 @@ function createBookModule(THREE) {
     const jointInset = hardcover ? bookBoardThickness - spineCornerRadius : Math.max(0, bookBoardThickness - spineCornerRadius);
     const spineGeometry = threadbound
       ? createBookSpineGeometry(Math.max(unitScale * 0.5, height - bookBoardThickness * 0.2), Math.max(unitScale * 0.1, depth - bookBoardThickness * 2), 0, unitScale * 0.04, 16, 0, false)
-      : createBookSpineGeometry(height, depth, spineCurve, bookBoardThickness, 48, spineCornerRadius, !hardcover);
+      : createBookSpineGeometry(height, depth, spineCurve, bookBoardThickness, 48, spineCornerRadius, !hardcover, hardcover);
     for (const [role, half, material] of [["frontCover", 1, mockupMaterials.bookFront], ["backCover", -1, mockupMaterials.bookBack]]) {
       const geometry = createBookCoverGeometry(
         coverWidth,
@@ -5571,7 +5614,9 @@ function createBookModule(THREE) {
         24,
         16,
         48,
-        model.coverHingeStart - jointX
+        model.coverHingeStart - jointX,
+        null,
+        hardcover
       );
       addPart(role, geometry, [material, mockupMaterials.bookCoverEdge, mockupMaterials.bookCoverInner], model.coversGroup, coverInset / 2, half * (depth / 2 - bookBoardThickness / 2));
     }
